@@ -51,6 +51,12 @@ The GitHub history is authoritative for merged code. These are useful checkpoint
 
 Historical PRs describe successful targeted browser, TypeScript, build and SQL tests where applicable. A real concurrent-client test was skipped in local PGlite runs; dedicated PostgreSQL CI exists. These results are not fresh test runs or evidence of production acceptance.
 
+## Field feedback — December 2026
+
+The project owner reports a successful single-user operational trial at an IRONMAN event in December 2026, following earlier use at runDisney events. The updated UI, most-common-complaint quick picks (less searching during intake), and patient preassignment workflow were specifically helpful. Preserve these features and their speed during subsequent refinements.
+
+This is qualitative owner-reported feedback, not an independently measured performance test. Multi-user synchronization, concurrent writes, and access/role behavior were not exercised by this trial and remain separate verification tasks. No event-specific patient data is recorded here.
+
 ## Existing references
 
 - [Onboarding deployment](../auth-dev/ONBOARDING-DEPLOYMENT.md): current onboarding deployment requirements.
