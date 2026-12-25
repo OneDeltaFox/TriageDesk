@@ -1,5 +1,7 @@
 # Connected patient board
 
+> **Historical checkpoint:** This document records the original implementation at the time of writing. Later migrations and merged PRs supersede some limitations and deployment instructions. Start with the [current development context](../docs/DEVELOPMENT_CONTEXT.md); do not treat the historical setup steps as a current production runbook.
+
 The development entry now renders the original TentBoard for owners/editors using a database snapshot and explicit command callbacks. It never loads or writes the demo's local patient storage. The public Pages entry still uses the browser-local demo.
 
 ## Database contract

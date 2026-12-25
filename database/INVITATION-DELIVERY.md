@@ -1,5 +1,7 @@
 # Invitation email deployment
 
+> **Historical checkpoint:** This document records the original implementation at the time of writing. Later migrations and merged PRs supersede some limitations and deployment instructions. Start with the [current development context](../docs/DEVELOPMENT_CONTEXT.md); do not treat the historical setup steps as a current production runbook.
+
 This is development functionality. Install migration 013 before enabling the UI.
 
 1. Apply `013_invitation_delivery.sql` to the development project.
