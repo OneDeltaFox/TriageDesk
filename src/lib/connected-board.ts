@@ -7,7 +7,7 @@ export type BoardCommand =
   | { action: "save"; ref?: PatientRef; details: PatientDetails; bed?: string }
   | { action: "move"; ref: PatientRef; bed: string }
   | { action: "disposition"; ref: PatientRef; category: DispositionCategory; description?: string | undefined }
-  | { action: "ready"; bed: string };
+  | { action: "ready"; bed: string; turnoverId: string };
 export type ConnectedBoard = {
   pods: Pod[]; incoming: Incoming[]; dispositions: Disposition[]; eventName: string;
   run: (command: BoardCommand) => Promise<boolean>;

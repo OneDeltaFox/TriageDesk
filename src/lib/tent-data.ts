@@ -5,6 +5,7 @@ export type Triage = "untriaged" | "immediate" | "delayed" | "minor";
 export type Bed = {
   visitId?: string;
   reserved?: boolean;
+  turnoverId?: string | undefined;
   id: string;
   label: string;
   status: BedStatus;
