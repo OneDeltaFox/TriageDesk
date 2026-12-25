@@ -99,7 +99,7 @@ export function PatientBoard({ client, race, onBack }: {
             ...(command.details.source !== undefined ? { source: command.details.source } : {}), ...(command.details.eta !== undefined ? { eta: command.details.eta } : {}),
             ...(command.details.plannedPodId !== undefined ? {planned_pod_id:command.details.plannedPodId || null} : {}) }, p_bed: command.bed ?? null }).abortSignal(controller.signal);
       } else if (command.action === "ready") {
-        const turnover = snapshot.turnovers.find(t => t.bed_id === command.bed);
+        const turnover = snapshot.turnovers.find(t => t.bed_id === command.bed && t.id === command.turnoverId);
         if (!turnover) throw new Error("Stale turnover");
         result = await client.rpc("ready_patient_bed", { p_bed: command.bed, p_turnover: turnover.id }).abortSignal(controller.signal);
       } else {
@@ -119,7 +119,9 @@ export function PatientBoard({ client, race, onBack }: {
         return false;
       }
       setNeedsRefresh(true);
-      setError("Save was not confirmed. Refresh and check the patient before retrying. Another user may have changed the record or bed.");
+      setError(command.action === "ready"
+        ? "Bed readiness was not confirmed. Refresh the board and check the bed before retrying. Another user may have changed its turnover."
+        : "Save was not confirmed. Refresh and check the patient before retrying. Another user may have changed the record or bed.");
       return false;
     } finally { clearTimeout(timer); lock.current = false; if (alive.current) setBusy(false); }
   }
@@ -131,7 +133,8 @@ export function PatientBoard({ client, race, onBack }: {
       plannedPodName: plannedPod ? `${plannedPod.name}${plannedPod.closed ? " (closed — reassign)" : ""}` : undefined };
   };
   const pods = snapshot ? [...snapshot.pods].sort((a,b) => a.name.localeCompare(b.name, undefined, { numeric: true })).map(pod => ({ ...pod, zone: "", staff: [], beds: [...pod.beds].sort((a,b) => a.label.localeCompare(b.label, undefined, { numeric: true })).map(original => {
-    const bed = { ...original, label: original.label.replace(/^pod\s+(\d+)-(\d+)$/i, "$1-$2") };
+    const bed = { ...original, label: original.label.replace(/^pod\s+(\d+)-(\d+)$/i, "$1-$2"),
+      turnoverId: snapshot.turnovers.find(t => t.bed_id === original.id)?.id };
     const placement = livePlacements.find(p => p.bed_id === bed.id);
     const reservation = snapshot.reservations?.find(r => r.bed_id === bed.id);
     const visit = snapshot.visits.find(v => v.id === (placement?.visit_id ?? reservation?.visit_id));

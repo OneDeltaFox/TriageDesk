@@ -375,9 +375,19 @@ test("disposition drop preserves cleaning and ready workflow", async ({ page, is
   ).toBe("A100");
   // Avoid the drag sensor's temporary suppression of synthetic follow-up clicks.
   await page.waitForTimeout(600);
-  await page.getByRole("button", { name: /^Pod A 0\/4/ }).click();
-  await page.getByRole("button", { name: "1-1 ready", exact: true }).click();
-  expect((await savedPods(page))[0].beds[0].status).toBe("open");
+  const ready = page.getByRole("button", { name: "Mark bed 1-1 ready", exact: true });
+  const confirm = page.getByRole("alertdialog", { name: "Mark bed ready?" });
+  if (isMobile) await ready.tap();
+  else await ready.click();
+  await expect(confirm).toContainText("Pod A, bed 1-1");
+  await confirm.getByRole("button", { name: "Cancel" }).click();
+  await expect(confirm).toHaveCount(0);
+  expect((await savedPods(page))[0].beds[0].status).toBe("cleaning");
+  if (isMobile) await ready.tap();
+  else await ready.click();
+  await confirm.getByRole("button", { name: "Mark ready", exact: true }).click();
+  await expect.poll(async () => (await savedPods(page))[0].beds[0].status).toBe("open");
+  await expect(ready).toHaveCount(0);
 });
 
 test("movement before the hold threshold does not move patients", async ({ page, isMobile }) => {

@@ -40,7 +40,7 @@ test("restores a session without granting race access and signs out", async ({ p
   await expect(page.getByText("Development Test Race", { exact: true })).toBeVisible();
   await expect(page.getByText("owner", { exact: true })).toBeVisible();
   await expect(page.getByText("active", { exact: true })).toBeVisible();
-  await page.route("**/rest/v1/rpc/patient_board", route => route.fulfill({ json: { visits: [], placements: [], turnovers: [], pods: [
+  await page.route("**/rest/v1/rpc/patient_board", route => route.fulfill({ json: { visits: [], placements: [], turnovers: [{id:"turnover",bed_id:"bed"}], pods: [
     { id: "pod", name: "Pod 1", color: "#ffcc00", kind: "regular", closed: false, capabilities: ["Cooling"],
       beds: [{ id: "bed", label: "1-1", status: "cleaning" }] },
   ] } }));
@@ -96,9 +96,10 @@ test("shared pod tiles are read-only and never load or overwrite demo data", asy
     { id: "race", name: "Test Race", role: "viewer", state: "active" },
   ] }));
   await page.route("**/rest/v1/rpc/patient_board", () => { throw new Error("Viewer must never request patient records"); });
+  await page.route("**/rest/v1/rpc/ready_patient_bed", () => { throw new Error("Viewer must never ready a bed"); });
   await page.route("**/rest/v1/rpc/viewer_status", route => route.fulfill({ json: { pods: [
     { id: "pod", name: "Pod 1", color: "#ffcc00", kind: "regular", closed: false, capabilities: [],
-      beds: [{ id: "bed", label: "1-1", status: "occupied" }] },
+      beds: [{ id: "bed", label: "1-1", status: "occupied" }, { id: "cleaning", label: "1-2", status: "cleaning" }] },
     { id: "ten", name: "Pod 10", color: "#ffcc00", kind: "regular", beds: [] },
     { id: "two", name: "Pod 2", color: "#ffcc00", kind: "regular", beds: [] },
   ], beds: [{ bed_id: "bed", bib: "VIEW-1", triage: "immediate", complaint: "Dizziness", medical_started_at: new Date(Date.now()-60000).toISOString(), pool_started_at: new Date(Date.now()-30000).toISOString() }],
@@ -115,6 +116,8 @@ test("shared pod tiles are read-only and never load or overwrite demo data", asy
   await expect(page.getByText("Menu", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Edit Pod 1" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "New Patient" })).toHaveCount(0);
+  await expect(page.getByTestId("status-board").locator('[data-state="cleaning"]')).toBeVisible();
+  await expect(page.getByRole("button", { name: /Mark bed .* ready/ })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: "test-results/connected-board-phone.png", fullPage: true });
   const podRects = await page.getByTestId("status-board").locator("main > section").evaluateAll(elements => elements.map(element => {

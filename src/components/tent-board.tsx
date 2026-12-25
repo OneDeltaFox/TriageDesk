@@ -5,6 +5,7 @@ import { defaultComplaints } from "@/lib/complaints";
 import type { ConnectedBoard } from "@/lib/connected-board";
 import { StatusBoard } from "@/components/status-board";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { PatientMovement, PatientSurface, PatientDropTarget } from "@/components/patient-movement";
 import type { PatientRef } from "@/components/patient-movement";
 import type {
@@ -281,19 +282,39 @@ function bedTileTone(bed: Bed) {
   return statusTile[bed.status];
 }
 
+function isCleaningBed(bed: Bed) {
+  return bed.status === "cleaning" && !bed.bib && !bed.reserved;
+}
+
 function BedTile({
   bed,
   podId,
   disabled = false,
   className = "",
   onEdit,
+  onReady,
 }: {
   bed: Bed;
   podId: string;
   disabled?: boolean;
   className?: string;
   onEdit?: (() => void) | undefined;
+  onReady?: (() => void) | undefined;
 }) {
+  if (onReady && isCleaningBed(bed)) {
+    return (
+      <button
+        type="button"
+        onClick={onReady}
+        aria-label={`Mark bed ${bed.label} ready`}
+        title={`Mark bed ${bed.label} ready`}
+        className={`patient-surface flex min-h-11 min-w-0 cursor-pointer touch-manipulation flex-col items-center justify-center rounded-sm border px-1 py-1 font-mono ${bedTileTone(bed)}`}
+      >
+        <span className="block w-full truncate text-center text-xs font-bold">CLR</span>
+        <span className="block w-full truncate text-center text-[10px] leading-3">{bed.label}</span>
+      </button>
+    );
+  }
   return (
     <PatientDropTarget
       target={
@@ -465,6 +486,7 @@ export function PodCard({
   onSelect,
   onEdit,
   onEditPatient,
+  readyAction,
   readOnly = false,
   layoutLocked = false,
   incomingCount = 0,
@@ -478,6 +500,7 @@ export function PodCard({
   onSelect: () => void;
   onEdit: () => void;
   onEditPatient: (podId: string, bed: Bed) => void;
+  readyAction?: (bed: Bed) => (() => void) | undefined;
 }) {
   const { open, total } = podCounts(pod);
   return (
@@ -521,6 +544,7 @@ export function PodCard({
             disabled={readOnly || setup || (!!pod.closed && !bed.bib)}
             className={pod.closed && !bed.bib ? "opacity-35" : ""}
             onEdit={!readOnly && !setup && bed.bib ? () => onEditPatient(pod.id, bed) : undefined}
+            onReady={!readOnly && !setup ? readyAction?.(bed) : undefined}
           />
         ))}
       </div>
@@ -727,11 +751,13 @@ function PodDetail({
   pod,
   onClose,
   onClearBed,
+  canClearBed,
   onEditPatient,
 }: {
   pod: Pod;
   onClose: () => void;
-  onClearBed: (bedId: string) => void;
+  onClearBed: (bed: Bed) => void;
+  canClearBed: (bed: Bed) => boolean;
   onEditPatient: (podId: string, bed: Bed) => void;
 }) {
   const { open, total } = podCounts(pod);
@@ -818,8 +844,9 @@ function PodDetail({
               <button
                 key={bed.id}
                 type="button"
-                onClick={() => onClearBed(bed.id)}
-                className="rounded-sm border border-border px-2 py-1 font-mono text-[10px] font-bold uppercase text-muted-foreground hover:border-status-open hover:text-status-open"
+                onClick={() => onClearBed(bed)}
+                disabled={!canClearBed(bed)}
+                className="rounded-sm border border-border px-2 py-1 font-mono text-[10px] font-bold uppercase text-muted-foreground hover:border-status-open hover:text-status-open disabled:opacity-50"
               >
                 {bed.label} ready
               </button>
@@ -909,6 +936,7 @@ export function TentBoard({ connected }: { connected?: ConnectedBoard } = {}) {
     bib: string;
     category: DispositionCategory;
   } | null>(null);
+  const [pendingReady, setPendingReady] = useState<{ pod: Pod; bed: Bed } | null>(null);
   const [dispositionDescription, setDispositionDescription] = useState("");
   const [eventName, setEventName] = useState(connected?.eventName ?? DEFAULT_EVENT_NAME);
   const [currentClock, setCurrentClock] = useState("--:--");
@@ -1589,13 +1617,20 @@ export function TentBoard({ connected }: { connected?: ConnectedBoard } = {}) {
     );
   };
 
-  const clearTurnoverBed = (podId: string, bedId: string) => {
-    if (connected) { void connected.run({ action: "ready", bed: bedId }); return; }
+  const canReadyBed = (bed: Bed) => !setup && !connected?.readOnly && isCleaningBed(bed) && (!connected || !!bed.turnoverId);
+
+  const clearTurnoverBed = (podId: string, requested: Bed) => {
+    if (!canReadyBed(requested)) return;
+    if (connected) {
+      // Confirm the exact turnover that was displayed when the operator tapped the bed.
+      if (requested.turnoverId) void connected.run({ action: "ready", bed: requested.id, turnoverId: requested.turnoverId });
+      return;
+    }
     setPods((prev) =>
       prev.map((pod) => ({
         ...pod,
         beds: pod.beds.map((bed) =>
-          pod.id === podId && bed.id === bedId ? clearBed(bed, "open") : bed,
+          pod.id === podId && bed.id === requested.id && isCleaningBed(bed) ? clearBed(bed, "open") : bed,
         ),
       })),
     );
@@ -2125,6 +2160,7 @@ export function TentBoard({ connected }: { connected?: ConnectedBoard } = {}) {
                     onSelect={() => setSelectedPod(selectedPod === pod.id ? null : pod.id)}
                     onEdit={() => connected ? connected.onEditPod?.(pod.id) : setEditingPod(pod.id)}
                     onEditPatient={startPatientEdit}
+                    readyAction={(bed) => canReadyBed(bed) ? () => setPendingReady({ pod, bed }) : undefined}
                   />
                 ))}
               </div>
@@ -2256,7 +2292,8 @@ export function TentBoard({ connected }: { connected?: ConnectedBoard } = {}) {
                 <PodDetail
                   pod={selected}
                   onClose={() => setSelectedPod(null)}
-                  onClearBed={(bedId) => clearTurnoverBed(selected.id, bedId)}
+                  onClearBed={(bed) => clearTurnoverBed(selected.id, bed)}
+                  canClearBed={canReadyBed}
                   onEditPatient={startPatientEdit}
                 />
               ) : null}
@@ -2277,6 +2314,24 @@ export function TentBoard({ connected }: { connected?: ConnectedBoard } = {}) {
             </aside>
           </main>
         </div>
+        {pendingReady && (
+          <AlertDialog open onOpenChange={(open) => { if (!open) setPendingReady(null); }}>
+            <AlertDialogContent className="board-modal max-w-sm">
+              <AlertDialogTitle>Mark bed ready?</AlertDialogTitle>
+              <AlertDialogDescription>
+                {pendingReady.pod.name}, bed {pendingReady.bed.label}. Confirm that cleaning is complete.
+                {pendingReady.pod.closed ? " The pod will remain closed to new assignments." : " The bed will be available for the next patient."}
+              </AlertDialogDescription>
+              <div className="flex flex-wrap justify-end gap-2">
+                <AlertDialogCancel className="mt-0 min-h-11">Cancel</AlertDialogCancel>
+                <AlertDialogAction className="min-h-11 bg-signal text-background" onClick={() => {
+                  clearTurnoverBed(pendingReady.pod.id, pendingReady.bed);
+                  setPendingReady(null);
+                }}>Mark ready</AlertDialogAction>
+              </div>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
         {pendingDisposition && (
           <Dialog
             open

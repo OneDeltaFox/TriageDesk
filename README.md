@@ -60,3 +60,4 @@ Patient tiles use a 450 ms hold before movement starts. A normal tap opens the e
 moving before the hold completes leaves touch scrolling available. Patient and pod
 editors keep changes in a draft until Save and confirm before discarding changes.
 
+A cleaning bed's `CLR` pill on the working board opens a confirmation to mark that bed ready without opening the pod details. Cancel leaves it in Cleaning. The authenticated board confirms the displayed turnover ID through the existing server command; stale attempts require a board refresh. A closed pod stays closed.
