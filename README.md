@@ -1,8 +1,20 @@
 # TriageDesk
 
-## [Open App](https://onedeltafox.github.io/tent-flow-buddy/)
+## Browser-local demo
+
+[Open demo](https://onedeltafox.github.io/tent-flow-buddy/)
 
 Browser-local demo: use fictional patients only. Data is not shared between devices.
+
+## Authenticated app and development handoff
+
+The connected TriageDesk app is a separate Supabase-backed build (documented canonical URL: [triagedeskapp.com](https://triagedeskapp.com/)). The demo is not the connected service. Deployment status must be verified separately.
+
+- [Current development context](docs/DEVELOPMENT_CONTEXT.md) — what is implemented, architecture, roles, operational rules, and history.
+- [Roadmap](docs/ROADMAP.md) — proposed next steps and completion criteria.
+- [Coding instructions](AGENTS.md) — development, privacy, and validation safeguards.
+
+The existing detailed implementation documents are retained as historical references. Start with the current context for future development sessions.
 
 Build a responsive web app that functions as a visual patient-flow and bed-management whiteboard for a race medical tent.
 

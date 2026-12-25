@@ -1,5 +1,7 @@
 # Database foundation (development only)
 
+> **Historical checkpoint:** This document records the original implementation at the time of writing. Later migrations and merged PRs supersede some limitations and deployment instructions. Start with the [current development context](../docs/DEVELOPMENT_CONTEXT.md); do not treat the historical setup steps as a current production runbook.
+
 This is an isolated prototype, not a hosted backend or a production-ready migration.
 It does not change the app, expose RPCs, connect auth, deploy SQL, or enable End Race.
 No real patient data belongs in this test environment.

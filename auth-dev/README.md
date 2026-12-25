@@ -1,5 +1,7 @@
 # Development authentication checkpoint
 
+> **Historical checkpoint:** This document records the original implementation at the time of writing. Later migrations and merged PRs supersede some limitations and deployment instructions. Start with the [current development context](../docs/DEVELOPMENT_CONTEXT.md); do not treat the historical setup steps as a current production runbook.
+
 This separate entry point is not included in the Pages demo or its deployment.
 It implements email-link sign-in, SDK-managed callback/session refresh, local
 sign-out, and a read-only assigned-race list. It does not load patient
